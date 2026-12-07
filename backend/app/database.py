@@ -14,8 +14,11 @@ if not DATABASE_URL:
     else:
         DATABASE_URL = f"sqlite:///{os.path.join(DATABASE_DIR, 'crm.db')}"
 else:
+    DATABASE_URL = DATABASE_URL.strip()
     if DATABASE_URL.startswith("postgres://"):
-        DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql://", 1)
+        DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql+psycopg://", 1)
+    elif DATABASE_URL.startswith("postgresql://"):
+        DATABASE_URL = DATABASE_URL.replace("postgresql://", "postgresql+psycopg://", 1)
     elif DATABASE_URL.startswith("sqlite:///"):
         sqlite_file = DATABASE_URL.replace("sqlite:///", "")
         if sqlite_file and not sqlite_file.startswith(":memory:"):
