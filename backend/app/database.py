@@ -14,16 +14,21 @@ if not DATABASE_URL:
     else:
         DATABASE_URL = f"sqlite:///{os.path.join(DATABASE_DIR, 'crm.db')}"
 else:
-    if DATABASE_URL.startswith("sqlite:///"):
+    if DATABASE_URL.startswith("postgres://"):
+        DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql://", 1)
+    elif DATABASE_URL.startswith("sqlite:///"):
         sqlite_file = DATABASE_URL.replace("sqlite:///", "")
         if sqlite_file and not sqlite_file.startswith(":memory:"):
             parent_dir = os.path.dirname(os.path.abspath(sqlite_file))
             if parent_dir:
                 os.makedirs(parent_dir, exist_ok=True)
 
+is_sqlite = DATABASE_URL.startswith("sqlite")
 engine = create_engine(
     DATABASE_URL,
-    connect_args={"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {}
+    connect_args={"check_same_thread": False} if is_sqlite else {},
+    pool_pre_ping=not is_sqlite,
+    **({} if is_sqlite else {"pool_recycle": 300}),
 )
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
