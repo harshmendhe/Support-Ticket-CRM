@@ -5,6 +5,7 @@ from fastapi import FastAPI, Depends, HTTPException, Query, status
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.responses import Response
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from .database import engine, Base, get_db
@@ -24,7 +25,16 @@ from .crud import (
     seed_initial_tickets,
 )
 
-Base.metadata.create_all(bind=engine)
+def init_db():
+    if engine.dialect.name == "postgresql":
+        with engine.begin() as conn:
+            conn.execute(text("SELECT pg_advisory_xact_lock(74829104)"))
+            Base.metadata.create_all(bind=conn)
+    else:
+        Base.metadata.create_all(bind=engine)
+
+
+init_db()
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
